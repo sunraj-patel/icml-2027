@@ -16,7 +16,7 @@ Scientific tabular datasets are assembled from publications, laboratories and me
 reward recall of related records, and grouped or temporal splits are the common remedy. We argue that every split is an estimator of the error
 on one deployment question, and that whether a train--test gap is ``leakage'' depends on that question. We give a definition of leakage relative to a
 deployment question, a fixed-test-set counterfactual that attributes a split gap to relation channels (same curve, same publication, same institution),
-and a provenance-aware audit that reports these channels with a measured residual overlap. We apply them to four engineering datasets (additively manufactured
+and detectors at the dataset level (a provenance-aware audit that reports these channels with a measured residual overlap) and at the model level (recall, relation-stratified and provenance-probe detectors). We apply them to four engineering datasets (additively manufactured
 alloy fatigue, multi-principal-element alloys, supplementary-cementitious-material concrete, and copper alloys) with six model families under up to seven
 protocols. \TBD{Headline results: size of the gaps, channel shares, ranking stability, detector accuracy, and the effect of the number of groups on uncertainty.}
 \end{abstract}
@@ -40,7 +40,7 @@ We contribute the following.
 \begin{enumerate}[leftmargin=*,itemsep=0pt]
 \item A definition of leakage relative to a deployment question, and a fixed-test-set counterfactual that separates relation channels from training-set size (Section~\ref{sec:framework}).
 \item A benchmark of six datasets: four engineering datasets with recorded or documented reconstructed provenance, six model families and up to seven split protocols under frozen preregistered analyses, plus two literature-derived databases from earlier studies (Sections~\ref{sec:data}--\ref{sec:results}).
-\item A provenance-aware leakage audit evaluated by controlled contamination, and a protocol-selection rule that accounts for the number of groups (Sections~\ref{sec:audit}--\ref{sec:select}).
+\item Dataset-level and model-level leakage detectors evaluated by controlled contamination, and a protocol-selection rule that accounts for the number of groups (Sections~\ref{sec:audit}--\ref{sec:select}).
 \end{enumerate}
 \TBD{Confirm each contribution against the results before finalising; drop any that the preregistered kill criteria remove.}
 
@@ -124,11 +124,12 @@ Grouping by publication lowers $R^2$ by 0.02--0.08 across the five battery prope
 \paragraph{Synthetic control.} \TBD{Estimator behaviour on simulated data with group effects and shift but no recurrence (H3).}
 \paragraph{Uncertainty and number of groups.} \TBD{Interval half-width against number of groups and effective groups (H5).}
 
-\section{Leakage Audit}\label{sec:audit}
-The audit reads provenance fields and features and reports, per split, the share of test rows with a same-curve, same-publication, same-institution, same-material or exact-duplicate counterpart in training, the temporal ordering violations, and the residual overlap of the institution grouping, each with a severity and an explanation.
-Contamination is injected with forms that occur naturally: unit-converted and rounded copies, perturbed near-duplicates, same-source series spread across folds, value recurrence from other sources, reversed time order, and a target-derived feature.
-Baselines are exact matching, generic train--test checks, a nearest-neighbour distance rule and a rule that flags a large performance gap.
-\TBD{Detection precision, recall and F1 by contamination type and level; false-positive rate on clean synthetic data and on the natural data (reported separately); robustness to missing metadata; overhead against dataset size. The detector protocol will be preregistered before evaluation.}
+\section{Detecting Leakage}\label{sec:audit}
+Detection has two families of equal standing, reported side by side for every partition. The union of the two is the combined flag.
+\paragraph{Dataset-level audit.} The audit reads provenance fields, features and a train--test partition. It reports the share of test rows with an exact or near-duplicate training row, the share with a same-curve, same-publication, same-institution or same-material training row with a z-score against a permutation null, the temporal ordering violations, features that are near-deterministic functions of the target, and the residual institution overlap. Each item carries a severity and an explanation; correlation or high accuracy alone is never reported as evidence of leakage.
+\paragraph{Model-level detectors.} Given a fitted model and a partition, three detectors read the model's behaviour. A recall baseline compares the model with a nearest-neighbour lookup in the training set. A relation-stratified gap compares the model's error on test rows with and without related training rows, with a permutation null. A provenance probe tests whether the model's inputs, predictions and leaf embeddings recover the source of a row beyond a label-permuted baseline, in the spirit of bibliographic shortcut tests \citep{jablonka2026clever}.
+\paragraph{Evaluation.} Contamination is injected at levels of 0 to 50\% of test rows in forms that occur naturally: exact, unit-converted and perturbed copies, same-source series, value recurrence from other sources, reversed time order and a target-derived feature. Baselines are exact matching, generic train--test checks \citep{chorev2022deepchecks}, a nearest-neighbour distance rule, and rules that flag a large random-versus-grouped gap, high accuracy or high feature--target correlation. Severity thresholds are set on clean calibration partitions only. Synthetic tasks with group-level covariate shift and no recurrence check that distribution shift is not flagged as leakage. Precision on injected leakage does not estimate false positives on natural leakage, and the two are reported separately.
+\TBD{Detection precision, recall and F1 by contamination type and level for each family and for the union; false-positive rates on clean, shifted and natural data; robustness to missing metadata; overhead against dataset size. The design is fixed in a second preregistration written before any detector was implemented.}
 
 \section{Choosing an Evaluation Protocol}\label{sec:select}
 Table~\ref{tab:select} maps each deployment question to the split whose relation profile matches it, and the information needed to use it.
