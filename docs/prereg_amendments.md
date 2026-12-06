@@ -27,3 +27,19 @@ and informed the hypotheses (see the prereg-v1 disclosures). They are labelled a
 Risk recorded: ICML 2025/2026 calls bar papers substantially similar to work submitted in parallel; the 2027 wording was not verified. Mitigation in the draft: anonymous citations,
 explicit statement that the pipelines differ, and the new contributions (benchmark on four further datasets, counterfactual framework, detector, selection rule). The author should read the
 ICML 2027 Call for Papers dual-submission paragraph before submitting and be ready to remove Table "prior" if required.
+
+## Amendment 4 (2026-12-07, before any full-grid or counterfactual result existed)
+**Clarifications and one design change to H1/H3 (code: `counterfactual.py`, `synthetic.py`, `scripts/run_counterfactual.py`, `scripts/run_synthetic.py`).**
+1. *Infeasibility of the prereg-v1 AM design, found by measuring pool sizes (no model results used).* With institution **communities** as the relation, the institution-relative
+   set was 8-9k rows, larger than the strict pool (3-4k), so matched-size training was impossible for am_sn; and a random half-split of rows within a DOI made nearly all relatives same-curve
+   (626 same-curve vs 1 other-curve). Changes for am_sn: (a) the institution channel uses **institution entities** (any shared entity between a row's paper and a test DOI), not communities;
+   (b) 5% instead of 10% of DOIs are test DOIs (10% remains for the other tasks); (c) within a test DOI, half of the curves are test curves (their rows split half T / half same-curve relatives) and the other
+   curves are other-curve relatives. Resulting am_sn sizes per seed: T about 150-230 rows (about 23 DOIs), same-curve about 170-250, other-curve about 270-410, institution relatives about 3.6-4.2k, matched n about 3.3-4.9k.
+2. *Matched size.* n = |strict pool| minus the largest added set over conditions; every condition (including C0 and the independent strict control C0ctrl) trains on exactly n rows. Rows whose feature vector equals that of a test row are excluded from all pools.
+   Minimum 5 test DOIs (binds only for cu_ec, 46 DOIs). Tuning folds inside each training set are grouped by DOI. Runs are per seed 0-19, all six models available; the best-RMSE model under C0 is the primary model for H1.
+3. *H3.* Generator: Gaussian features with group-level mean shift (SD s), linear signal, group random effect carrying share f of target variance, noise share 0.2; group sizes copy the DOI sizes of cu_ec, concrete_cs and mpea_ys;
+   f in {0, 0.25, 0.5}, s in {0, 0.5, 1}; ridge, LightGBM and XGBoost; 5 seeds for the split gap, 10 for the counterfactual. Decision rule as H1 (a share above 0.20 on a cell with f = 0 counts as a failure).
+4. *Observation from a code smoke test of the synthetic generator (cu_ec sizes, LightGBM, 3-5 seeds, budget 2; not the confirmatory H3).* With f = 0 and s = 1 (pure group-level covariate shift, no group effect) the same-DOI add-back effect
+   was large relative to the split gap. The likely reason is that same-DOI relatives supply training data in the shifted region of feature space. If this holds in the full run, H3 is failed for s > 0 and the paper must say that relation-channel effects
+   measure source-specific information, which includes local coverage of a shifted covariate region, and not recall of target values alone.
+Frozen code: counterfactual.py bf371bcd2113b7dd; synthetic.py c931acf8abd5a53d.
