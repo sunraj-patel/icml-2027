@@ -1,0 +1,140 @@
+\documentclass[10pt]{article}
+% DRAFT. Swap to the ICML 2027 style file (\usepackage{icml2027}) once the official template is downloaded; the body is written for 8 pages.
+\usepackage[margin=1in]{geometry}
+\usepackage{times,amsmath,amssymb,booktabs,graphicx,xcolor,hyperref,natbib,enumitem}
+\newcommand{\TBD}[1]{{\color{red}\textbf{[#1]}}}
+\newcommand{\R}{\mathbb{R}}
+\title{What Does a Split Estimate? Leakage and Generalization in Provenance-Structured Scientific Data}
+\author{Anonymous}
+\date{}
+\emergencystretch=3em
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Scientific tabular datasets are assembled from publications, laboratories and measurement campaigns, so rows are not exchangeable. Random splits then
+reward recall of related records, and grouped or temporal splits are the common remedy. We argue that every split is an estimator of the error
+on one deployment question, and that whether a train--test gap is ``leakage'' depends on that question. We give a definition of leakage relative to a
+deployment question, a fixed-test-set counterfactual that attributes a split gap to relation channels (same curve, same publication, same institution),
+and a provenance-aware audit that reports these channels with a measured residual overlap. We apply them to four engineering datasets (additively manufactured
+alloy fatigue, multi-principal-element alloys, supplementary-cementitious-material concrete, and copper alloys) with six model families under up to seven
+protocols. \TBD{Headline results: size of the gaps, channel shares, ranking stability, detector accuracy, and the effect of the number of groups on uncertainty.}
+\end{abstract}
+
+\section{Introduction}
+Property-prediction datasets in materials and engineering are compiled from the literature or from test campaigns. Rows from one publication share
+materials, processing routes, instruments and reporting conventions, so a random train--test split places closely related rows on both sides.
+Grouping by publication, institution or time is the standard remedy \citep{roberts2017cv,sheridan2013time,meredig2018extrapolation,witman2025matfold}.
+A recent benchmark on the perovskite database builds such a hierarchy of splits and reports that model rankings under random splits carry no information
+about rankings on unseen institutions \citep{han2026provenance}; a separate audit shows that bibliographic metadata predicted from composition can stand in for
+chemistry on several materials tasks \citep{jablonka2026clever}.
+
+Two questions remain open. First, a stricter split lowers performance for several reasons: removal of recalled information, genuine covariate shift, and a
+smaller effective sample of groups. Attributing the whole gap to leakage, or recommending the strictest split for every purpose, assumes a deployment question
+that is not always the one being asked. The statistics literature on structured data makes the same point from the other side: blocked validation can be pessimistic
+or biased when the target population is sampled differently from the blocks \citep{wadoux2021spatial,roberts2017cv,rabinowicz2022cv}.
+Second, detection tools either inspect code \citep{yang2022notebooks}, apply generic data checks \citep{chorev2022deepchecks}, or construct splits
+\citep{joeres2025datasail,witman2025matfold}; none reports, per deployment question, how much of a split gap comes from which provenance channel.
+
+We contribute the following.
+\begin{enumerate}[leftmargin=*,itemsep=0pt]
+\item A definition of leakage relative to a deployment question, and a fixed-test-set counterfactual that separates relation channels from training-set size (Section~\ref{sec:framework}).
+\item A benchmark of four engineering datasets with recorded or documented reconstructed provenance, six model families and up to seven split protocols, with frozen preregistered analyses (Sections~\ref{sec:data}--\ref{sec:setup}).
+\item A provenance-aware leakage audit evaluated by controlled contamination, and a protocol-selection rule that accounts for the number of groups (Sections~\ref{sec:audit}--\ref{sec:select}).
+\end{enumerate}
+\TBD{Confirm each contribution against the results before finalising; drop any that the preregistered kill criteria remove.}
+
+\section{Related Work}
+\paragraph{Leakage.} \citet{kaufman2012leakage} formalise leakage as the availability of information in training that is not available at prediction time.
+\citet{kapoor2023leakage} survey leakage across fields and propose a taxonomy with model info sheets. We keep the formal view and make the definition depend on the deployment question.
+\paragraph{Structured validation.} Block cross-validation \citep{roberts2017cv}, time-split validation \citep{sheridan2013time}, leave-cluster-out evaluation \citep{meredig2018extrapolation},
+redundancy control \citep{li2024mdhit}, similarity-aware splitting \citep{joeres2025datasail} and standardised chemistry-based hold-outs \citep{witman2025matfold} lower the optimism of random splits.
+Analyses of what cross-validation estimates \citep{bates2023cv,rabinowicz2022cv} and of when spatial blocking is the wrong tool \citep{wadoux2021spatial} frame our estimand view.
+Temporal evaluation changes method rankings on non-scientific tabular benchmarks \citep{rubachev2025tabred}; model selection under domain shift is a known difficulty \citep{gulrajani2021lost}.
+\paragraph{Scientific datasets.} \citet{han2026provenance} give the closest prior work: duplicate, publication, institution and temporal splits for perovskite devices, thirteen models, and a matched-size
+test of same-publication and same-institution relatives. We use the same kind of counterfactual, extend it to additional channels and datasets, and ask which deployment question each split answers.
+\citet{jablonka2026clever} test shortcut learning through predicted bibliographic metadata under random cross-validation.
+
+\section{Evaluation as Estimation}\label{sec:framework}
+\paragraph{Setup.} A dataset has rows $i$ with features $x_i$, target $y_i$ and provenance $s_i=(\text{curve},\text{publication},\text{institution},\text{material},\text{year})$.
+A deployment question $q$ specifies how a future query relates to the training data: for instance a new row from a known publication, a new publication, a new institution or a later year.
+Write $\rho(i,\mathcal{T})\in\{0,1\}^C$ for the indicators of $C$ relation channels (same curve, same publication, same institution, same material, earlier in time) between row $i$ and the training set $\mathcal T$.
+Under $q$ the deployment relation profile is $P_q(\rho)$. A split protocol $\pi$ induces a test-row relation profile $P_\pi(\rho)$.
+
+\paragraph{Definition.} The expected squared error of a model trained on $\mathcal T$ is $\sum_\rho P(\rho)\,L(\rho)$, where $L(\rho)$ is the error on rows with relation profile $\rho$.
+A split $\pi$ is an unbiased estimate of the risk under $q$ only if $P_\pi=P_q$. We call the information carried by channel $c$ \emph{leakage with respect to $q$} when $P_\pi(\rho_c=1)>P_q(\rho_c=1)$ and
+$L(\rho_c=1)<L(\rho_c=0)$; if $P_\pi(\rho_c=1)\le P_q(\rho_c=1)$ the channel is available at deployment and is not leakage. The same numerical gap between random and grouped splits is therefore leakage for the question ``new institutions''
+and legitimate information for the question ``new observations from known institutions''. Covariate shift changes $L$ within a profile and is measured separately.
+
+\paragraph{Fixed-test-set counterfactual.} A random 10\% of publications is drawn; within each, half of the rows form the test set $T$ and the other half are same-publication relatives. The strict training pool contains rows from
+publications (and institution communities) unrelated to $T$. Conditions add back one channel: same-institution rows from other publications, same-publication rows (for the AM data split into same-curve and same-publication-other-curve),
+or both. In every condition the training size equals that of the strict pool, so conditions differ in composition and not in size. The effect of a channel is the reduction in RMSE on the fixed $T$, with a cluster bootstrap over test publications.
+\TBD{Add a figure of the design.}
+
+\section{Datasets}\label{sec:data}
+Table~\ref{tab:data} lists the four datasets. Group sizes are rows per group; the effective number of groups is $1/\sum_g p_g^2$.
+\begin{table}[h]\centering\footnotesize
+\caption{Datasets and provenance fields. ``Rec.'' means recorded in the source file; ``Recon.'' means reconstructed by us.}\label{tab:data}
+\begin{tabular}{llrrrll}\toprule
+Task & Target & Rows & Groups (DOI) & Eff. groups & Year & Institution\\\midrule
+AM fatigue S--N \citep{amfatigue2023} & log life & 13,295 & 459 & 290 & Rec. & Rec.; Recon. groups\\
+MPEA \citep{mpea2020dataset} & yield strength & 1,067 & 191 & 71 & Rec. & --\\
+SCM concrete \citep{liu2025concrete} & compr. strength & 1,456 & 137 & 49 & -- & --\\
+Copper alloys \citep{cu2023dataset} & conductivity & 1,826 & 46 & 14 & -- & --\\\bottomrule
+\end{tabular}\\[2pt]{\footnotesize Counts are on the modelling rows. Concrete references are recorded on 137 rows and forward-filled by us. Runout (censored) fatigue points are excluded.}
+\end{table}
+Institution strings in the AM database are alphabetical lists of all author institutions, so no primary laboratory is recoverable. Exactly disjoint institution splits are impossible: one connected component contains 81\% of publications.
+We therefore assign folds from communities of the institution co-authorship graph and report the residual overlap, which is $0.39$ for five folds, against $0.89$ for random assignment of publications and $0.67$ for assignment by each publication's most frequent institution.
+
+\section{Experimental Setup}\label{sec:setup}
+\paragraph{Protocols.} Random record-level five-fold; random after grouping identical feature vectors; group by publication; by institution community (AM only); by country (AM only); by material; and temporal with training rows up to the 70\% or 80\% row quantile of the publication year (AM and MPEA).
+Group folds are size-balanced packings of whole groups with seeded order. The primary grid uses 10 seeds (5 for the AM task) and five folds.
+\paragraph{Models.} Ridge regression, random forest, XGBoost, LightGBM, CatBoost and an MLP. Each model's hyperparameters are chosen by random search with six draws on three inner folds that use the same grouping rule as the outer split. Imputation, scaling and encoding are fitted on training rows only.
+Features exclude identifiers, journal, year, institution, funding, and curation fields; other measured properties are not used as inputs.
+\paragraph{Metrics and uncertainty.} RMSE, MAE and $R^2$ on the target scale. Intervals are cluster bootstrap over publications of the pooled out-of-fold predictions and describe evaluation noise on this dataset, not coverage of the population risk \citep{bates2023cv}.
+Ranking stability is the Kendall rank correlation of model RMSE ranks across protocols, compared with the correlation between disjoint halves of the seeds of the same protocol.
+The analysis plan, decision rules and kill criteria were fixed before the grid was run (tag \texttt{prereg-v1} and amendments).
+
+\section{Results}\label{sec:results}
+\TBD{All of this section is pending the preregistered grid.}
+\paragraph{Gaps across protocols.} \TBD{Table: RMSE and MAE by task, protocol and model, with relative change from the random split and cluster-bootstrap intervals.}
+\paragraph{Channel attribution.} \TBD{Table: counterfactual effect per channel and share of the random-minus-publication gap (H1), with the matched-size control. State whether the 20\% decision rule was met.}
+\paragraph{Ranking stability.} \TBD{Kendall correlation between protocol rankings against the seed-half noise floor (H2); identity of the best model per protocol.}
+\paragraph{Synthetic control.} \TBD{Estimator behaviour on simulated data with group effects and shift but no recurrence (H3).}
+\paragraph{Uncertainty and number of groups.} \TBD{Interval half-width against number of groups and effective groups (H5).}
+
+\section{Leakage Audit}\label{sec:audit}
+The audit reads provenance fields and features and reports, per split, the share of test rows with a same-curve, same-publication, same-institution, same-material or exact-duplicate counterpart in training, the temporal ordering violations, and the residual overlap of the institution grouping, each with a severity and an explanation.
+Contamination is injected with forms that occur naturally: unit-converted and rounded copies, perturbed near-duplicates, same-source series spread across folds, value recurrence from other sources, reversed time order, and a target-derived feature.
+Baselines are exact matching, generic train--test checks, a nearest-neighbour distance rule and a rule that flags a large performance gap.
+\TBD{Detection precision, recall and F1 by contamination type and level; false-positive rate on clean synthetic data and on the natural data (reported separately); robustness to missing metadata; overhead against dataset size. The detector protocol will be preregistered before evaluation.}
+
+\section{Choosing an Evaluation Protocol}\label{sec:select}
+Table~\ref{tab:select} maps each deployment question to the split whose relation profile matches it, and the information needed to use it.
+\begin{table}[h]\centering\small
+\caption{Deployment question and matching protocol (draft; to be revised against the results).}\label{tab:select}
+\begin{tabular}{p{3.6cm}p{3.0cm}p{6.2cm}}\toprule
+Question & Protocol & Requires\\\midrule
+New rows from known sources & Random (after duplicate grouping) & Duplicate resolution; report the share of near-duplicates\\
+New publications & Group by publication & Publication identifier; enough groups for a stable interval\\
+New institutions & Group by institution & Institution identifier with measured resolution error; residual overlap reported\\
+Future experiments & Temporal & Dates; coverage across years\\
+New material systems & Group by material & Material identity; several material groups\\\bottomrule
+\end{tabular}\end{table}
+A protocol with few effective groups has a wide interval; below a threshold of groups the strict split may be less informative than a milder one for the same question.
+\TBD{Estimate the threshold from the group-subsampling experiment and add the decision tree and the reporting checklist.}
+We recommend reporting at least two protocols together with the relation-channel profile of each, so that a reader can map the result to their own deployment question.
+
+\section{Limitations}
+The study covers four datasets of one-to-two thousand to thirteen thousand rows and six model families with small hyperparameter grids. Institution grouping for the AM data is reconstructed and retains residual overlap. Concrete reference labels are reconstructed by forward fill.
+Temporal protocols use two fixed cutoffs and the AM data are concentrated in 2017--2022. The definition of leakage assumes a deployment relation profile that must be specified by the user. Results are for these datasets and feature sets.
+
+\section{Conclusion}
+\TBD{Three to five bullets, each with a key number, after the results.}
+
+\section*{Impact Statement}
+This work concerns evaluation practice for machine learning on scientific data. Better protocols reduce overstated claims about materials discovery; we see no direct negative societal consequences beyond the usual risks of misreading benchmark results.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}
