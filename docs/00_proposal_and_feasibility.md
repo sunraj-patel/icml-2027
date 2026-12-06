@@ -16,7 +16,11 @@ No inferred fact is presented as verified.
 2. **Author scope.** ICML full-paper deadline is **2027-01-22 AoE** (abstract 2027-01-14) per the ICML 2027 call [SNIP, icml.cc
    search result; confirm on the official page]. That is 6.5 weeks from today. Is this a solo effort? The full mandate does not fit in
    6.5 weeks solo (Section 8).
-3. **Compute.** Sanganak / gpu01-02 access is assumed for the grid in Section 6; confirm.
+3. **Pre-emption of the perovskite draft.** `ml_paper/paper/ml.tex` is dated 20-23 Oct 2026; Han & Zhou (same database,
+   publication- and institution-grouped splits, temporal split, 13 models) were posted 8 Oct 2026 [FT]. The perovskite manuscript's novelty
+   claim likely needs rewriting regardless of ICML. The battery cover letter cites a public Zenodo DOI and GitHub repo: has the battery
+   paper actually been submitted, and are the repos already public?
+4. **Compute.** Sanganak / gpu01-02 access is assumed for the grid in Section 6; confirm.
 
 ## 1. Closest prior work and what it already covers
 
@@ -63,33 +67,51 @@ would be new relative to what I found. Not yet verified against: DomainBed-style
 
 ### Proposed core contribution (hypothesis, not a result)
 
-**A performance-gap decomposition and estimand-first protocol.** The aggregate drop from random to grouped evaluation mixes at least
-three things: (i) *recurrence/memorisation* (test records whose information is also in training through duplicates, same-source
-series, or the same value reported elsewhere), (ii) *distribution shift* in covariates or targets, and (iii) *sampling variability and
-reduced effective sample size* of grouped splits. Define for each test record a **provenance stratum** s(x) in {exact-duplicate,
-same-source relative, cross-source value recurrence, novel} relative to the training set. Evaluation loss decomposes as
-L_split = sum_s w_s(split) * L_s(split). The random->grouped gap then splits, Oaxaca-Blinder style, into a *composition term*
-(change in stratum weights w_s) and a *within-stratum term* (change in L_s). A deployment-specific estimate re-weights strata to the deployment
-distribution, with uncertainty that accounts for group-level clustering (cluster bootstrap over sources, not records).
+*Correction after review.* An earlier draft of this section said the decomposition idea was not covered by anything read in full. That was
+wrong: Han & Zhou [FT] already run a counterfactual that fixes the test devices and the training-set size and varies only whether
+same-publication or same-institution relatives are present in training, which separates relative-leakage from sample-size effects. We
+build on that design (it is the identification strategy we adopt), we do not claim to invent it.
 
-Why this might be the ICML-level contribution: it turns "grouped splits lower R2, is it leakage?" into a measurable, falsifiable
-quantity; it is domain-agnostic (needs only provenance fields); and it gives Part II a principled output and Part III a principled
-input.
+**What is not covered by what I read in full: the estimand argument.** Every split is an estimator of a specific deployment risk
+(new observations from known sources / new publications / new labs / future experiments / new systems). Han & Zhou attribute the
+same-institution advantage entirely to leakage and recommend the strictest split (level 3 or temporal) for generalisation claims. That
+attribution holds only if the deployment target is new laboratories. If the question is new devices from laboratories already represented,
+shared-institution information is legitimate, and calling it leakage conflates leakage with a different deployment question. Claim to
+test: (1) the same numerical gap is "leakage" or "legitimate information" depending on the deployment estimand; (2) the bias and variance of
+a split as an estimator of its target depend on the number and size of groups (H5; cf. Wadoux 2021, Roberts 2017); (3) a single
+"strictest split" recommendation therefore misleads for some deployment questions; (4) reporting protocol pairs with a measured recurrence
+profile is more informative than any single split.
 
-**Preliminary signal (from my own prior battery work, status question 0.1 applies; re-derive before use).** `battery/results/leakage_channels.csv`
-suggests that after DOI-grouped splitting a large share of test records (16-46%) still repeat a value present in training and score
-much higher (R2 about 0.7 vs about 0.3-0.4 for novel values). This is one dataset, one feature set, one model family; it is a motivation,
-not evidence for the general claim. It must be reproduced in the new pipeline with the new stratum definitions.
+**Instrument: fixed-test-set counterfactual decomposition.** Hold the test records fixed; vary the training set along ladders of relation
+to each test record (exact duplicate removed, same-source relatives removed, same-institution relatives removed, cross-source value-recurrence
+removed, later-in-time removed), with training size matched. Decompose **MAE or MSE only** (R2 is not additive across strata) into
+contributions per relation channel. Fixing the test set avoids the identification problem of stratifying by split-dependent membership,
+where the within-stratum change mixes "different test subpopulation" with "less related training data". Cluster bootstrap over sources for CIs.
 
-**Kill criteria** (pre-committed): ABANDON the decomposition claim if, on at least two of three domains, (a) the composition term explains
-less than 20% of the random->grouped gap, or (b) strata definitions are not stable under reasonable alternative thresholds (value tolerance,
-name normalisation), or (c) an equally simple baseline (stratified report of lookup-table and kNN recall controls, as in Han & Zhou)
-reproduces all conclusions. In case (c) the paper reduces to a workshop-grade replication.
+**Preliminary check on existing battery output (computed today from `battery/results/leakage_channels.csv`, 5 repeated splits, mean over
+splits; value-recurrence stratum only; Oaxaca-style composition term = change in stratum weight x mean MAE contrast).** The composition
+term is a small share of the random->DOI MAE gap: capacity 8%, voltage 3%, conductivity 4%, Coulombic efficiency 6%, energy 0%.
+So **for the value-recurrence stratum, the composition term would fail the original kill criterion (a) on battery data.** The recurrence share
+barely changes under DOI grouping (capacity 0.307 -> 0.291) because cross-paper value repetition survives it. This matches the earlier
+battery finding that a DOI split costs little. It does not show absence of same-source leakage: a DOI split removes the same-source stratum
+by construction, so a large composition term there would be true by design and is not a test. The same-source channel must be measured with the fixed-test-set
+counterfactual instead. Interpretation I commit to: the headline cannot be "grouped splits expose large leakage"; for battery the
+data say DOI grouping changes little while a separate recurrence channel survives it.
+
+**Kill criteria (revised, pre-committed).** The decomposition is dropped as the headline if, on at least two of three domains: (a) no
+channel in the fixed-test-set ladder accounts for more than 20% of the random->grouped MAE gap beyond what matched-size shrinkage explains;
+(b) channel definitions are not stable under reasonable alternatives (value tolerance, name normalisation); or (c) lookup-table plus kNN
+recall controls plus the Han & Zhou-style ablation reproduce every conclusion. If (a)-(c) fire, the paper is rescoped to the estimand and
+power analysis (H5) plus the detector, or to a workshop/benchmark-track submission, and says so.
 
 ## 3. Research questions and pre-registered hypotheses (draft, freeze before Phase 5)
 
-- **H1 (gap composition).** The R2/MAE gap between random and group-aware splits is partly explained by changes in stratum weights; the
-  composition term is positive and non-zero in >= 2 domains. Falsified by kill criterion (a).
+- **H1 (channel attribution).** In the fixed-test-set, size-matched counterfactual, at least one relation channel (same-source,
+  same-institution, cross-source recurrence, later-in-time) accounts for a non-trivial share (>20%) of the random->grouped MAE gap in >= 2
+  domains. Decomposition on MAE/MSE, not R2. Falsified by kill criterion (a); the battery value-recurrence composition term (0-8%)
+  already counts against the recurrence channel on that dataset.
+- **H1b (estimand dependence).** The same measured gap is classified as leakage or legitimate information depending on the deployment
+  question, and for at least one deployment question the strictest split has larger estimator variance than a milder split (links to H5).
 - **H2 (ranking).** Rank correlation (Kendall tau) of model rankings between random and group/temporal splits is below the
   within-split seed-to-seed tau (the noise floor), in >= 2 domains. Note: Han & Zhou report a similar finding in perovskites; novelty is the
   noise-floor calibration and cross-domain test, not the first observation. Null result will be reported.
@@ -180,11 +202,15 @@ Not run: any experiment. No numbers in this document are new results.
 Dropped for ICML scope unless time remains: neural-network model families beyond one MLP; full ~150-paper database (a ~60-paper verified
 core goes in the paper, the rest in the repo); a polished package beyond tests + docs + two worked examples.
 
-## 9. Preliminary verdict: **MODIFY** (final verdict deferred to after advisor review and answers to Section 0)
+## 9. Preliminary verdict: **MODIFY**
 
 - Not GO as mandated: Part I overlaps Han & Zhou [FT]; Part II as a software package alone is not an ICML contribution; Part III as a flowchart is thin.
-- Not ABANDON: the estimand/decomposition angle, the detector with provenance-aware contamination, and the power-aware selection rule are not
-  covered by anything I read in full, and the data and prior code are on disk.
-- Recommended reframing: *an estimand-first, decomposition-based evaluation methodology for provenance-structured scientific data*, with
-  the benchmark as evidence and the detector and decision tree as consequences. Primary paper claim is H1 plus the H3 control; if kill
-  criteria fire, fall back to a workshop/benchmark-track-style paper and say so.
+- Not ABANDON: nothing I read in full does the estimand-first analysis (what each split estimates, bias/variance versus number of groups,
+  when the same gap is leakage versus legitimate information), the provenance-aware detector with natural-like contamination, or the
+  power-aware selection rule. Han & Zhou do supply the fixed-test-set counterfactual design we extend; the novelty gap is the estimand and
+  uncertainty analysis, not the ablation.
+- Recommended reframing: *what does each evaluation split estimate, and when is its gap leakage?* A methodology paper with the benchmark as
+  evidence, the counterfactual decomposition as instrument, the detector and decision tree as consequences.
+- Honest risk: an existing result in this repo family (DOI grouping changes battery performance by only 0.02-0.08 R2; composition term 0-8%)
+  argues *against* a dramatic-degradation story. The paper must be able to stand on that.
+- Final verdict is conditional on the answers in Section 0.
