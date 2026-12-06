@@ -214,3 +214,40 @@ core goes in the paper, the rest in the repo); a polished package beyond tests +
 - Honest risk: an existing result in this repo family (DOI grouping changes battery performance by only 0.02-0.08 R2; composition term 0-8%)
   argues *against* a dramatic-degradation story. The paper must be able to stand on that.
 - Final verdict is conditional on the answers in Section 0.
+
+## 10. Scope update (author's answers, 2026-12-07)
+
+Author states: (1) the battery and perovskite manuscripts are **submitted**; (2) the paper's core contributions are **multiple engineering datasets, a benchmark over them, and a method for detecting leakage**. Solo/compute still unanswered.
+
+### Consequences
+- **Submitted manuscripts.** ICML restricts substantial overlap with work under review elsewhere (I have not re-read the exact policy text; check it on icml.cc before the abstract deadline). Working rule: no battery or perovskite analysis, figure or table from those manuscripts appears in the ICML paper. The two datasets may appear only as additional benchmark datasets with *new* analyses, cited to the submitted works as concurrent, and only after the author confirms with co-readers that this is acceptable. Default plan: leave them out of headline results.
+- **Venue fit risk.** A datasets-plus-benchmark paper is a weaker fit for ICML's main track than a methodology paper; reviewers will ask what is learned beyond "splits matter". The estimand analysis (what each split estimates, when a gap is leakage) and the detector's controlled-contamination evaluation are what carry the methodological claim. If the datasets/benchmark become the primary contribution, a NeurIPS Datasets & Benchmarks-type venue is the natural alternative; I have not verified its current deadlines. Decision point: end of week 2.
+- **Dataset licensing limits the benchmark.** NIMS fatigue data prohibit mass download and redistribution without permission [SNIP], so it cannot be shipped in a benchmark repository; it could only be supported by a download script, if terms allow.
+
+### Candidate engineering datasets (all from search snippets, **[SNIP]**; none downloaded or audited yet)
+Pass criteria for inclusion: >= ~1,000 records, >= ~30 distinct sources or units, a recorded source/unit/time field (not reconstructed), open licence permitting redistribution of splits at least.
+
+| Candidate | Domain | Group/time structure claimed | Concern |
+|---|---|---|---|
+| Copper-based alloys database (Sci Data 2023, DOI per record) | metallurgy | source DOI per record; years 1993-2021 give a time axis | size and fields unverified |
+| Low-temperature alloys (Sci Data 2025: yield/tensile strength, elongation, Charpy) | mechanical | literature-curated; per-record reference not confirmed | per-record source unconfirmed |
+| MPEA mechanical properties (Sci Data 2020, 630 alloys) | mechanical | reference per record | small; 630 rows limits group-level power |
+| SCM-blended concrete (Mendeley 2025, 1,456 mixes, 136 publications, 27 countries) | civil/structural | publication and country groups | per-record reference column unconfirmed |
+| AM-alloy fatigue database (Sci Data 2023) | mechanical | literature-compiled | size unverified |
+| NIMS steel fatigue (437-sample subsets in the literature) | mechanical | heat-treatment batch structure not confirmed in sources I found | licence forbids redistribution; subsets differ across papers |
+| NASA C-MAPSS (FD001-FD004) | aerospace prognostics | engine-unit trajectories (e.g. 100/100 engines FD003, 260/259 FD002); natural *entity* leakage across cycles | simulated, not experimental; NASA catalog says "unavailable for download" while PCoE repository reportedly hosts it, so re-verify access. N-CMAPSS is a successor, unverified |
+| AirfRANS (NeurIPS 2022 D&B) | aerospace/CFD | geometry and Reynolds/angle-of-attack generalisation tasks already defined by the authors | simulation data; "source" = geometry, not a publication |
+| Starrydata (thermoelectric, Figshare snapshots, 202,178 curves in the 2025-07-01 release) | functional materials | sample-id and publication structure; per-snapshot versions give a time axis | digitised curves, many near-duplicate points per sample: strong natural leakage test case |
+
+Possible reading: only datasets with a *natural, documented* source/unit/time key can test provenance leakage. Simulated sets (C-MAPSS, AirfRANS) test entity/geometry leakage and make a useful second mechanism class; literature-curated sets (copper alloys, concrete, Starrydata, low-temperature alloys) test publication leakage. Target: >= 3 domains with >= 2 leakage mechanisms, with every dataset's provenance fields documented as recorded versus reconstructed.
+
+### Revised paper structure (if scope holds)
+1. Taxonomy of provenance-structured leakage and an estimand-first account of what each split measures (methodology).
+2. Benchmark: N >= 4 engineering datasets (chosen by Section 10 criteria) x split ladder x 6 model families, with the counterfactual fixed-test-set decomposition where the metadata allows.
+3. Detector: provenance-aware audit evaluated by controlled contamination with natural-like injections and against Deepchecks-style baselines.
+4. Selection framework and checklist, grounded in group-count/power analysis.
+
+### Immediate next steps (week 1)
+1. Download-and-audit each candidate in the table; record rows, groups, group-size distribution, time coverage, licence, and which fields are recorded vs reconstructed. Output: `docs/01_dataset_audit.md` and a CSV. Drop any that fail the criteria and say why.
+2. Read the exact ICML 2027 policy on concurrent submission and the call for papers; confirm deadlines.
+3. Author confirms solo/compute and whether the two submitted datasets may appear as extra benchmark data.
