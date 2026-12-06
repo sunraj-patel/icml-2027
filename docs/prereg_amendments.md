@@ -18,3 +18,12 @@ Other tasks keep seeds 0-9. Temporal protocols run once (deterministic splits).
 - src/splitbench/models.py: e068258049b447d8
 - scripts/colab_run.py: 8a8e83b3ae7a182d
 (data.py, splits.py, run.py unchanged from prereg-v1.)
+
+## Amendment 3 (2026-12-07, before any full-grid result existed)
+**Two earlier datasets enter the paper as previously obtained results.** At the author's instruction, the battery (Huang & Cole database) and perovskite (PDP)
+results from two manuscripts under review elsewhere are reported in the ICML paper (Table "prior", `paper/main.tex`, Section "Two literature-derived databases").
+They are **not** part of the preregistered grid: they come from different pipelines (CatBoost-XGBoost ensemble, five hold-outs, seed 42), were obtained before prereg-v1
+and informed the hypotheses (see the prereg-v1 disclosures). They are labelled as such in the paper and are not used in the confirmatory H1-H6 tests.
+Risk recorded: ICML 2025/2026 calls bar papers substantially similar to work submitted in parallel; the 2027 wording was not verified. Mitigation in the draft: anonymous citations,
+explicit statement that the pipelines differ, and the new contributions (benchmark on four further datasets, counterfactual framework, detector, selection rule). The author should read the
+ICML 2027 Call for Papers dual-submission paragraph before submitting and be ready to remove Table "prior" if required.
