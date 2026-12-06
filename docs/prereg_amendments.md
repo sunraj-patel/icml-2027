@@ -43,3 +43,13 @@ ICML 2027 Call for Papers dual-submission paragraph before submitting and be rea
    was large relative to the split gap. The likely reason is that same-DOI relatives supply training data in the shifted region of feature space. If this holds in the full run, H3 is failed for s > 0 and the paper must say that relation-channel effects
    measure source-specific information, which includes local coverage of a shifted covariate region, and not recall of target values alone.
 Frozen code: counterfactual.py bf371bcd2113b7dd; synthetic.py c931acf8abd5a53d.
+
+## Amendment 5 (2026-12-07, before any detector evaluation; a code smoke test on one synthetic task with 2 seeds was run to check execution only)
+Implementation clarifications to docs/04 (no change to hypotheses or decision rules; thresholds are still set on clean calibration seeds only):
+1. **D2** returns the share of test rows with a training row in the same group for **each** provenance channel (reported as separate detectors `D2:doi`, `D2:curve`, `D2:material`, ...). The label-permutation null described in docs/04 is a descriptive reference, not part of the score, because under a grouped split the permutation null is dominated by random-split overlap and cannot separate clean from contaminated partitions.
+2. **M1** score = 1 - RMSE(1-nearest-neighbour lookup) / RMSE(training-mean predictor), the skill of pure lookup; the share of close neighbours is logged separately.
+3. **M3** probe classifier is LightGBM (RandomForest and HistGradientBoosting crashed with an OpenMP conflict when run beside LightGBM on this machine). The detector model for M1-M3 is an untuned LightGBM regressor (200 trees).
+4. **D3 / type 6** use a **temporal** clean partition as the base (a publication-grouped partition has no ordering to violate); other injection types use a publication-grouped base, fold 0 of each seed. Seeds 0-4 calibrate, 5-9 evaluate (10 seeds default).
+5. **Type 7** puts the target-derived feature on a fraction `level` of all rows (missing elsewhere), noise 0.5 target SD by default (0.1 and 1.0 run as variants).
+6. **Type 5** keeps material and target, perturbs numeric features by 0.5 SD and relabels the source with that of a random training row; it is run only on tasks with a material label.
+Frozen code: detect.py dee1e5542e80f01c; contaminate.py d98fc0a821984734; run_detection.py ee55083678e90173.
