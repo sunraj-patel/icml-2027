@@ -26,3 +26,8 @@ def test_all_kinds_run_and_keep_indices_valid():
         assert len(t2.X) == n and all(len(v) == n for v in t2.groups.values())
 def test_model_detectors_run():
     t, tr, te = base(); r = run_all(t, tr, te, which=['M1', 'M2', 'M3']); assert all(np.isfinite(v[0]) for v in r.values())
+
+def test_baselines_run_and_exact_baseline_sees_duplicates():
+    from splitbench.baselines import run_baselines
+    t, tr, te = base(); r = run_baselines(t, tr, te); t2, tr2, te2 = contaminate(t, tr, te, 'exact', 0.3, 1); r2 = run_baselines(t2, tr2, te2)
+    assert all(np.isfinite(v[0]) for v in r.values()) and r['B_exact'][0] < 0.05 < 0.2 < r2['B_exact'][0]

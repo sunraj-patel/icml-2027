@@ -8,6 +8,7 @@ from splitbench.synthetic import synthetic_task
 from splitbench.splits import outer_splits
 from splitbench.contaminate import contaminate, KINDS
 from splitbench.detect import run_all
+from splitbench.baselines import run_baselines
 ap = argparse.ArgumentParser(); ap.add_argument('--task', required=True); ap.add_argument('--seeds', type=int, default=10)
 ap.add_argument('--levels', nargs='*', type=float, default=[0.05, 0.1, 0.25, 0.5]); ap.add_argument('--kinds', nargs='*', default=list(KINDS)); ap.add_argument('--out', default='results/detection'); a = ap.parse_args()
 if a.task.startswith('synth'):                       # synth:<like>:<f>:<s>
@@ -28,6 +29,6 @@ for seed in range(a.seeds):
         pr = 'temporal' if kind == 'temporal_reversal' else 'group_doi'; tr, te = base[pr]
         for level in ([0.0] if kind == 'clean' else a.levels):
             if (kind, level, seed) in done: continue
-            t2, tr2, te2 = contaminate(t, tr, te, kind, level, seed * 101 + 7); res = run_all(t2, tr2, te2, seed=seed)
+            t2, tr2, te2 = contaminate(t, tr, te, kind, level, seed * 101 + 7); res = run_all(t2, tr2, te2, seed=seed); res.update(run_baselines(t2, tr2, te2, seed=seed))
             write([dict(task=a.task, role=role, kind=kind, level=level, seed=seed, base=pr, n_train=int(len(tr2)), n_test=int(len(te2)), scores={k: v[0] for k, v in res.items()}, secs={k: v[1] for k, v in res.items()})])
     print(a.task, 'seed', seed, flush=True)
