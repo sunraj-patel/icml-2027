@@ -1,0 +1,27 @@
+a,b,ratio,n_a,n_b
+austrian inst technol,harbin inst technol,0.85,1,3
+cent univ technol,delft univ technol,0.857,1,4
+changchun univ sci & technol,changsha univ sci & technol,0.909,1,1
+changchun univ sci & technol,jiangsu univ sci & technol,0.852,1,1
+changsha univ sci & technol,huazhong univ sci & technol,0.852,1,13
+changsha univ sci & technol,jiangsu univ sci & technol,0.868,1,1
+changsha univ sci & technol,wuhan univ sci & technol,0.863,1,1
+csir,csiro,0.889,2,2
+huazhong univ sci & technol,wuhan univ sci & technol,0.863,13,1
+inha univ,vinh univ,0.889,2,1
+isfahan univ technol,tshwane univ technol,0.85,2,2
+jiangsu univ sci & technol,nanjing univ sci & technol,0.885,1,1
+kyoto inst technol,tokyo inst technol,0.889,1,1
+mil univ technol,qilu univ technol,0.909,1,2
+missouri univ sci & technol,southern univ sci & technol,0.852,2,1
+quintus technol ab,qunitus technol ab,0.944,4,1
+shandong univ technol,shenyang univ technol,0.857,2,2
+shanghai aircraft design & res inst,shenyang aircraft design res inst,0.882,1,2
+shenyang univ chem technol,shenyang univ technol,0.894,1,2
+shenyang univ technol,zhejiang univ technol,0.857,2,1
+southern univ sci & technol,wuhan univ sci & technol,0.863,1,1
+taiyuan univ sci & technol,taiyuan univ technol,0.87,1,1
+taiyuan univ sci & technol,wuhan univ sci & technol,0.88,1,1
+taiyuan univ technol,tallinn univ technol,0.85,1,2
+univ alabama,univ s alabama,0.923,5,2
+univ cent florida,univ north florida,0.857,2,2
