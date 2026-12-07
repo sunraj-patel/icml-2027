@@ -1,0 +1,7 @@
+dataset,rows,groups,eff_groups,size_median,size_max
+battery:capacity,144322,22833,9266,4.0,255
+battery:conductivity,6957,3351,1648,1.0,37
+battery:coulombic_efficiency,11003,5861,3397,1.0,27
+battery:energy,8785,3113,1499,2.0,55
+battery:voltage,114176,32747,14504,2.0,126
+perovskite:PCE,43398,7500,3309,4.0,286

@@ -82,9 +82,9 @@ MPEA \citep{mpea2020dataset} & yield strength & 1,067 & 191 & 71 & Rec. & --\\
 SCM concrete \citep{liu2025concrete} & compr. strength & 1,456 & 137 & 49 & -- & --\\
 Copper alloys \citep{cu2023dataset} & conductivity & 1,826 & 46 & 14 & -- & --\\
 \midrule
-Battery \citep{huang2020battery} & five properties & 7--144k & 3.1--32.7k & \TBD{eff.} & Rec. & --\\
-Perovskite PDP \citep{jacobsson2022open} & PCE & 41--43k & \TBD{n} & \TBD{eff.} & Rec. & --\\\bottomrule
-\end{tabular}\\[2pt]{\footnotesize Counts are on the modelling rows. Concrete references are recorded on 137 rows and forward-filled by us. Runout (censored) fatigue points are excluded.}
+Battery \citep{huang2020battery} & five properties & 7.0--144k & 3.1--32.7k & 1.5--14.5k & Rec. & --\\
+Perovskite PDP \citep{jacobsson2022open} & PCE & 43,398 & 7,500\textsuperscript{b} & 3,309 & -- & --\\\bottomrule
+\end{tabular}\\[2pt]{\footnotesize Counts are on the modelling rows. \textsuperscript{b}7,499 DOI strings plus one group of 286 records without a DOI. Concrete references are recorded on 137 rows and forward-filled by us. Runout (censored) fatigue points are excluded.}
 \end{table}
 Institution strings in the AM database are alphabetical lists of all author institutions, so no primary laboratory is recoverable. Exactly disjoint institution splits are impossible: one connected component contains 81\% of publications.
 We therefore assign folds from communities of the institution co-authorship graph and report the residual overlap, which is $0.39$ for five folds, against $0.89$ for random assignment of publications and $0.67$ for assignment by each publication's most frequent institution.
@@ -101,21 +101,16 @@ The analysis plan, decision rules and kill criteria were fixed before the grid w
 \section{Results}\label{sec:results}
 \TBD{All of this section is pending the preregistered grid.}
 \subsection{Two literature-derived databases from earlier studies}\label{sec:prior}
-Two further datasets were evaluated in earlier studies by the authors, which are under review elsewhere \citep{anon2026battery,anon2026psc}; those studies use different pipelines from the common grid, and their numbers are reproduced here. The battery database \citep{huang2020battery} contains text-mined records for five properties from 3.1--32.7k publications. The perovskite database \citep{jacobsson2022open} contains 43,398 device records. Both pipelines use a CatBoost--XGBoost ensemble, five repeated hold-outs (20\% test, 15\% validation, seed 42) and preprocessing fitted on training rows. Table~\ref{tab:prior} gives $R^2$ under random and publication-grouped splits, and for the battery data under a temporal and a composition-grouped split.
+Two further datasets were evaluated in earlier studies by the authors, which are under review elsewhere \citep{anon2026battery,anon2026psc}. Those studies use their own pipelines (a CatBoost--XGBoost ensemble, five repeated hold-outs with 20\% test and 15\% validation, preprocessing fitted on training rows) and are not part of the preregistered grid; their numbers are reproduced here and enter the benchmark and the discussion of split types. The battery database \citep{huang2020battery} contains text-mined records for five properties from 3.1--32.7k publications. The perovskite database \citep{jacobsson2022open} contains 43,398 device records from 7,499 DOI strings. Table~\ref{tab:prior} gives test $R^2$ under random and publication-grouped splits, and for the battery data under a temporal split by publication date and a composition-grouped split in which no parsed composition is shared between partitions.
 \begin{table}[h]\centering\footnotesize
-\caption{Test $R^2$ (mean over five hold-outs) from the earlier studies. Random and DOI-grouped splits use the same model and features. Battery: temporal split by publication date, composition-grouped split with no parsed composition shared between partitions.}\label{tab:prior}
-\begin{tabular}{lrrrr}\toprule
-Task & Random & DOI-grouped & Temporal & Composition-grouped\\\midrule
-Battery: capacity & 0.529 & 0.477 & 0.398 & 0.428\\
-Battery: voltage & 0.499 & 0.466 & 0.396 & 0.387\\
-Battery: energy & 0.538 & 0.463 & 0.342 & 0.295\\
-Battery: conductivity & 0.253 & 0.213 & 0.197 & 0.050\\
-Battery: Coulombic efficiency & 0.091 & 0.068 & 0.043 & 0.049\\
-Perovskite PCE: all devices & 0.632 & 0.416 & -- & --\\
-Perovskite PCE: p-i-n & 0.603 & 0.300 & -- & --\\
-Perovskite PCE: n-i-p & 0.659 & 0.413 & -- & --\\\bottomrule
-\end{tabular}\end{table}
-Grouping by publication lowers $R^2$ by 0.02--0.08 across the five battery properties and by 0.22 for the perovskite devices. The gap therefore does not transfer from one database to the other. In the battery data, 16--46\% of test records repeat a (material, value) pair already reported by another publication in the training set; after publication grouping, capacity records with such a precedent have $R^2=0.74$ against $0.35$ for those without. Publication grouping thus leaves a cross-publication recurrence channel in place, which the counterfactual of Section~\ref{sec:framework} treats as a separate channel from same-publication information.
+\caption{Test $R^2$ (mean $\pm$ SD over five hold-outs) from the earlier studies; the same model and features are used in every column.}\label{tab:prior}
+\input{tables/prior_r2.tex}
+\end{table}
+Grouping by publication lowers $R^2$ by 0.02--0.08 across the five battery properties and by 0.22 for the perovskite devices (0.25--0.30 for the two architectures). The gap therefore does not transfer from one database to the other. Table~\ref{tab:overlap} shows what remains shared between training and test records in the battery data. After publication grouping, 54--75\% of test records still name a material that occurs in training, and 16--46\% repeat a (material, value) pair already reported by another publication; for these records $R^2$ is 0.59--0.76 for capacity, voltage and energy, against 0.25--0.35 for records without such a precedent. Composition grouping removes the shared material names (0--7\%) and lowers $R^2$ further for energy and conductivity, but not for capacity.
+\begin{table}[h]\centering\footnotesize
+\caption{Battery data: share of test records whose normalised material name occurs in training under each split, share of test records that repeat a (material, value) pair from another publication under the DOI split, and $R^2$ of the DOI split for repeated and new values.}\label{tab:overlap}
+\input{tables/prior_overlap.tex}
+\end{table}
 \TBD{State whether the common-grid results on the four engineering datasets show the small-gap or the large-gap pattern.}
 
 \paragraph{Gaps across protocols.} \TBD{Table: RMSE and MAE by task, protocol and model, with relative change from the random split and cluster-bootstrap intervals.}
@@ -143,6 +138,7 @@ New institutions & Group by institution & Institution identifier with measured r
 Future experiments & Temporal & Dates; coverage across years\\
 New material systems & Group by material & Material identity; several material groups\\\bottomrule
 \end{tabular}\end{table}
+The earlier studies illustrate why the mapping matters. Publication grouping answers the question about new publications, not about new materials: in the battery data it leaves 54--75\% of test records with a material already seen in training, and the composition-grouped split, which removes that overlap, lowers $R^2$ by a further 0.05 for capacity, 0.17 for energy and 0.16 for conductivity (Table~\ref{tab:prior}). The strictness order of the splits is not the same across properties: for capacity the temporal split is the lowest ($0.398$ against $0.428$ for composition grouping), for conductivity it is the composition split ($0.050$ against $0.197$). Splits with few effective groups also vary more across repeated partitions: the SD of $R^2$ over hold-outs is 0.02--0.10 under composition grouping against 0.01--0.08 under publication grouping. Finally, a cross-publication recurrence channel survives publication grouping (Table~\ref{tab:overlap}), which suggests a further split type that also groups (material, value) pairs; \TBD{evaluate this recurrence-aware split on the battery data and on the engineering datasets.}
 A protocol with few effective groups has a wide interval; below a threshold of groups the strict split may be less informative than a milder one for the same question.
 \TBD{Estimate the threshold from the group-subsampling experiment and add the decision tree and the reporting checklist.}
 We recommend reporting at least two protocols together with the relation-channel profile of each, so that a reader can map the result to their own deployment question.
