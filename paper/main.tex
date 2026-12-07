@@ -69,7 +69,8 @@ and legitimate information for the question ``new observations from known instit
 \paragraph{Fixed-test-set counterfactual.} A random 10\% of publications is drawn; within each, half of the rows form the test set $T$ and the other half are same-publication relatives. The strict training pool contains rows from
 publications (and institution communities) unrelated to $T$. Conditions add back one channel: same-institution rows from other publications, same-publication rows (for the AM data split into same-curve and same-publication-other-curve),
 or both. In every condition the training size equals that of the strict pool, so conditions differ in composition and not in size. The effect of a channel is the reduction in RMSE on the fixed $T$, with a cluster bootstrap over test publications.
-\TBD{Add a figure of the design.}
+\begin{figure}[t]\centering\includegraphics[width=0.92\linewidth]{figures/fig_counterfactual_design.pdf}
+\caption{Fixed-test-set counterfactual. The test rows $T$ and their relatives are drawn from a small share of publications; the strict pool shares no publication or institution entity with them. Each condition adds one relation channel back to the strict training set and removes the same number of strict rows, so all conditions train on $n$ rows.}\label{fig:cf}\end{figure}
 
 \section{Datasets}\label{sec:data}
 Table~\ref{tab:data} lists the six datasets: four are run under the common grid of Section~\ref{sec:setup}, and two (battery, perovskite) come from earlier studies of ours described in Section~\ref{sec:prior}. Group sizes are rows per group; the effective number of groups is $1/\sum_g p_g^2$.
@@ -144,7 +145,9 @@ New material systems & Group by material & Material identity; several material g
 \end{tabular}\end{table}
 The earlier studies illustrate why the mapping matters. Publication grouping answers the question about new publications, not about new materials: in the battery data it leaves 54--75\% of test records with a material already seen in training, and the composition-grouped split, which removes that overlap, lowers $R^2$ by a further 0.05 for capacity, 0.17 for energy and 0.16 for conductivity (Table~\ref{tab:prior}). The strictness order of the splits is not the same across properties: for capacity the temporal split is the lowest ($0.398$ against $0.428$ for composition grouping), for conductivity it is the composition split ($0.050$ against $0.197$). Splits with few effective groups also vary more across repeated partitions: the SD of $R^2$ over hold-outs is 0.02--0.10 under composition grouping against 0.01--0.08 under publication grouping. Finally, a cross-publication recurrence channel survives publication grouping (Table~\ref{tab:overlap}), which suggests a further split type that also groups (material, value) pairs; \TBD{evaluate this recurrence-aware split on the battery data and on the engineering datasets.}
 A protocol with few effective groups has a wide interval; below a threshold of groups the strict split may be less informative than a milder one for the same question.
-\TBD{Estimate the threshold from the group-subsampling experiment and add the decision tree and the reporting checklist.}
+Figure~\ref{fig:tree} gives the selection procedure. \TBD{Estimate the threshold $G^*$ from the group-subsampling experiment and add the reporting checklist.}
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{figures/fig_decision_tree.pdf}
+\caption{Draft protocol-selection procedure. The deployment question picks the protocol; the number of effective groups decides whether it can be used as the primary estimate; at least two protocols are reported with their overlap profile. $G^*$ is not yet estimated.}\label{fig:tree}\end{figure}
 We recommend reporting at least two protocols together with the relation-channel profile of each, so that a reader can map the result to their own deployment question.
 
 \section{Limitations}
